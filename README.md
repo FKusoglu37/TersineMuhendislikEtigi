@@ -7,7 +7,7 @@ Araç bir hukuki görüş değildir. Etik karar matrisinin çalıştırılabilir
 
 ## Kurulum
 
-Python 3.9 veya üzeri gerekir. Ek bir kütüphane kurulmaz.
+Python 3.10 veya üzeri gerekir. Ek bir kütüphane kurulmaz.
 
 ## Kullanım
 
