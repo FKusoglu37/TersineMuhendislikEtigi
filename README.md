@@ -68,7 +68,3 @@ kapalı bir ürüne kopyalanması da "yapma" sonucunu verir.
 ## Kaynaklar
 
 Kaynakça `KAYNAKLAR.md` dosyasındadır.
-
-## Lisans
-
-Bu proje MIT lisansı ile dağıtılır. Ayrıntılar için `LICENSE` dosyasına bakın.
