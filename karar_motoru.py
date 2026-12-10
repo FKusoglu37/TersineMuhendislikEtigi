@@ -3,6 +3,8 @@
 Bu modül, etik karar matrisinin kurallarını uygular: bir eylemin lisans,
 izin, amaç ve kopyalama durumuna göre serbest, koşullu ya da yapma kararını
 ve gerekçesini üretir. Bir hukuki görüş değildir.
+
+Kuralların sırası ve kapsamı için README.md ve docs/degerlendirme.md dosyalarına bakın.
 """
 
 from dataclasses import dataclass
@@ -15,7 +17,10 @@ class Karar(Enum):
     YAPMA = "yapma"
 
 
-# Amaç kategorileri. Serbest metin değil, sabit değerler.
+# Lisans kategorileri. Serbest metin girişi kabul edilmez.
+LISANSLAR = {"mit", "apache-2.0", "gpl-3.0", "tescilli", "bilinmiyor"}
+
+# Amaç kategorileri. Serbest metin girişi kabul edilmez.
 AMACLAR = {
     "anlama",                   # kodu veya davranışı anlamak, hata ayıklamak
     "birlikte_calisabilirlik",  # uyumluluk için arayüz bilgisi çıkarmak
@@ -32,7 +37,7 @@ ACIK_LISANSLAR = {"mit", "apache-2.0", "gpl-3.0"}
 class Eylem:
     """Değerlendirilen tek bir tersine mühendislik eylemi."""
 
-    lisans: str                             # "mit", "apache-2.0", "gpl-3.0", "tescilli" ya da "bilinmiyor"
+    lisans: str                             # LISANSLAR kümesinden biri
     amac: str                               # AMACLAR kümesinden biri
     yazili_izin: bool = False               # sahibinden yazılı izin var mı
     sozlesme_yasaklar: bool = False         # kullanım sözleşmesi tersine mühendisliği yasaklıyor mu
@@ -40,8 +45,14 @@ class Eylem:
     satici_bildirim_programi: bool = False  # satıcının açık bildirim programı var mı
 
     def __post_init__(self):
+        if self.lisans not in LISANSLAR:
+            raise ValueError(
+                f"Bilinmeyen lisans: {self.lisans!r}. Geçerli değerler: {sorted(LISANSLAR)}"
+            )
         if self.amac not in AMACLAR:
-            raise ValueError(f"Bilinmeyen amaç: {self.amac!r}. Geçerli değerler: {sorted(AMACLAR)}")
+            raise ValueError(
+                f"Bilinmeyen amaç: {self.amac!r}. Geçerli değerler: {sorted(AMACLAR)}"
+            )
 
 
 def degerlendir(eylem: Eylem) -> tuple[Karar, str]:
@@ -79,6 +90,8 @@ def degerlendir(eylem: Eylem) -> tuple[Karar, str]:
             "korunması gibi lisans koşullarına uyulmalıdır."
         )
 
+    # Bu kural birlikte çalışabilirlik ve güvenlik istisnasından (aşağıda) önce gelir.
+    # Tam sözleşme yasağı olduğunda istisna uygulanmaz. Bkz. docs/degerlendirme.md.
     if eylem.sozlesme_yasaklar:
         return Karar.YAPMA, (
             "Kullanım sözleşmesi tersine mühendisliği yasaklıyor ve yazılı izin yok. "
@@ -93,6 +106,19 @@ def degerlendir(eylem: Eylem) -> tuple[Karar, str]:
             "sonuç rakip ürün için kullanılmamalıdır."
         )
 
+    if eylem.lisans == "tescilli" and eylem.amac == "anlama":
+        return Karar.KOSULLU, (
+            "Kapalı lisanslı yazılım. Kullanım sözleşmesinde tersine mühendislik "
+            "yasağı işaretlenmedi. Analiz yalnızca anlama amacıyla yapılıyorsa, "
+            "sözleşme metni ve yerel hukuk kontrol edilmelidir."
+        )
+
+    if eylem.lisans == "bilinmiyor" and eylem.amac == "anlama":
+        return Karar.KOSULLU, (
+            "Lisans bilinmiyor. Lisans ve sözleşme metni bulunup kontrol edilmeden "
+            "karar netleşmez; yazılı izin ya da hukuki görüş alınması gerekir."
+        )
+
     return Karar.KOSULLU, (
         "Durum belirsiz. Yazılı izin ya da hukuki görüş alınması gerekir."
     )
@@ -102,9 +128,10 @@ def main(argv=None):
     import argparse
 
     parser = argparse.ArgumentParser(description="Tersine mühendislik etik karar desteği")
-    parser.add_argument("--lisans", required=True,
-                        help="mit, apache-2.0, gpl-3.0, tescilli veya bilinmiyor")
-    parser.add_argument("--amac", required=True, choices=sorted(AMACLAR))
+    parser.add_argument("--lisans", required=True, choices=sorted(LISANSLAR),
+                        help="lisans kategorisi")
+    parser.add_argument("--amac", required=True, choices=sorted(AMACLAR),
+                        help="amaç kategorisi")
     parser.add_argument("--yazili-izin", action="store_true")
     parser.add_argument("--sozlesme-yasaklar", action="store_true")
     parser.add_argument("--kod-kopyalanacak", action="store_true")
