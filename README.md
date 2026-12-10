@@ -1,9 +1,8 @@
 # Tersine mühendislik etiği: karar desteği
 
-Bu araç, bir tersine mühendislik eyleminin lisans, izin, amaç ve kopyalama durumuna göre
-**serbest**, **koşullu** ya da **yapma** olarak değerlendirilmesine yardımcı olur. Her kararın bir gerekçesi vardır.
+Bu araç, bir tersine mühendislik eyleminin lisans, izin, amaç ve kopyalama durumuna göre **serbest**, **koşullu** ya da **yapma** olarak değerlendirilmesine yardımcı olur. Her kararın bir gerekçesi vardır.
 
-Araç bir hukuki görüş değildir. Etik karar matrisinin çalıştırılabilir uygulamasıdır ve hukuki danışmanlık yerine geçmez.
+Araç bir hukuki görüş değildir ve hukuki danışmanlık yerine geçmez.
 
 ## Kurulum
 
@@ -26,21 +25,23 @@ Seçenekler:
 - `--kod-kopyalanacak`: sonuçta kaynak kod ya da ikili dosya kopyalanacaksa
 - `--satici-bildirim-programi`: satıcının açık bildirim programı varsa
 
+Tanımsız lisans ya da amaç değerleri hata verir ve çıkış kodu 2 döner.
+
 ## Testler
 
 ```bash
 python -m unittest test_karar_motoru -v
 ```
 
-Testler beş örnek senaryoyu ve sınır durumlarını kapsar. Beklenen sonuçlar:
+Testler beş örnek senaryoyu, sınır durumlarını, sıralama kararını, belirsiz durumların gerekçelerini ve girdi doğrulamasını kapsar (17 test).
 
-| Senaryo | Beklenen karar |
-|---|---|
-| 1. Açık kaynak kodu hata ayıklama | serbest |
-| 2. Oyun protokolü ile bot yazma | yapma |
-| 3. Birlikte çalışabilirlik için arayüz analizi | koşullu |
-| 4. GPL kodunu kapalı üründe kullanma | yapma |
-| 5. Güvenlik açığı bildirimi | serbest (bildirim programı varsa), koşullu (yoksa) |
+## Kombinasyon analizi
+
+```bash
+python kombinasyon_analizi.py
+```
+
+Betik, tüm girdi kombinasyonlarında (400) kararların dağılımını ve her kararı belirleyen kuralı sayar. Sonuçlar ve yorumları [docs/degerlendirme.md](docs/degerlendirme.md) dosyasındadır.
 
 ## Kurallar
 
@@ -52,19 +53,22 @@ Kurallar sırayla uygulanır ve ilk eşleşen kural kararı belirler:
 4. Satıcının bildirim programı varsa: **serbest**.
 5. Açık lisans varsa ve sözleşme yasaklamıyorsa: **serbest**.
 6. Sözleşme yasaklıyorsa: **yapma**.
-7. Birlikte çalışabilirlik ya da güvenlik amacı varsa: **koşullu**.
-8. Diğer durumlarda: **koşullu**, belirsizlik notu ile.
+7. Birlikte çalışabilirlik ya da güvenlik amacı varsa ve sözleşme yasağı yoksa: **koşullu**.
+8. Kapalı lisanslı yazılım, yalnızca anlama amacıyla: **koşullu**, sözleşme metninin kontrol edilmesi notu ile.
+9. Lisansı bilinmeyen yazılım, yalnızca anlama amacıyla: **koşullu**, lisansın bulunması notu ile.
 
-Sıralama önemlidir. Kopyalama kontrolü lisans kontrolünden önce gelir; bu nedenle açık lisanslı bir kodun
-kapalı bir ürüne kopyalanması da "yapma" sonucunu verir.
+Kopyalama kontrolü lisans kontrolünden önce gelir. Bu nedenle açık lisanslı bir kodun kapalı bir ürüne kopyalanması da "yapma" sonucunu verir.
+
+Kural 6, kural 7'den önce gelir. Bu nedenle tam sözleşme yasağı olduğunda birlikte çalışabilirlik istisnası uygulanmaz ve sonuç "yapma" olur. Bu, yargı alanı modele eklenene kadar korunan bilinçli bir tercihtir. Ayrıntılar [docs/degerlendirme.md](docs/degerlendirme.md) dosyasındadır.
 
 ## Sınırlılıklar
 
 - Kurallar, etik karar matrisinin basitleştirilmiş halidir. Gerçek hukuki durumlar daha karmaşıktır.
 - Yargı alanı dikkate alınmaz. Sözleşme yasağının geçerliliği ülkeden ülkeye değişir.
-- Amaç ve lisans kategorileri sabit değerlerle sınırlıdır; serbest metin girişi desteklenmez.
-- Lisans metinlerinin güncel sürümleri ayrıca kontrol edilmelidir.
+- Lisans ve amaç kategorileri sabit değerlerle sınırlıdır. Serbest metin girişi desteklenmez.
+- Sözleşme yasağı yalnızca evet ya da hayır olarak alınır. Sözleşme bilinmiyorsa "yasak yok" girildiğinde açık lisanslı yazılım için sonuç serbest olur. Bu durumda sözleşme metni ayrıca kontrol edilmelidir.
+- Lisans metinlerinin ve kararların güncel sürümleri ayrıca kontrol edilmelidir.
 
 ## Kaynaklar
 
-Kaynakça `KAYNAKLAR.md` dosyasındadır.
+Kaynakça [KAYNAKLAR.md](KAYNAKLAR.md) dosyasındadır.
