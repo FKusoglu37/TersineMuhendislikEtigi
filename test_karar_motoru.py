@@ -1,8 +1,10 @@
-"""Karar motoru testleri: örnek senaryolar ve sınır durumları."""
+"""Karar motoru testleri: örnek senaryolar, sınır durumları ve girdi doğrulaması."""
 
+import contextlib
+import io
 import unittest
 
-from karar_motoru import Eylem, Karar, degerlendir
+from karar_motoru import Eylem, Karar, degerlendir, main
 
 
 class SenaryoTestleri(unittest.TestCase):
@@ -59,13 +61,51 @@ class SinirDurumuTestleri(unittest.TestCase):
         karar, _ = degerlendir(Eylem(lisans="bilinmiyor", amac="anlama"))
         self.assertEqual(karar, Karar.KOSULLU)
 
+    def test_her_karar_bir_gerekce_dondurur(self):
+        _, gerekce = degerlendir(Eylem(lisans="mit", amac="anlama"))
+        self.assertTrue(gerekce.strip())
+
+
+class KuralSiralamaTestleri(unittest.TestCase):
+    """Sıralama kararlarını sabitler. Değiştirildiğinde bu testler bilerek kırılmalıdır."""
+
+    def test_birlikte_calisabilirlik_tam_sozlesme_yasagi_yapma(self):
+        # Sözleşme yasağı (sıra 6) birlikte çalışabilirlik istisnasından (sıra 7) önce gelir.
+        # Gerekçe ve kapsam için docs/degerlendirme.md dosyasına bakın.
+        karar, _ = degerlendir(Eylem(
+            lisans="tescilli", amac="birlikte_calisabilirlik", sozlesme_yasaklar=True))
+        self.assertEqual(karar, Karar.YAPMA)
+
+
+class KosulluGerekceTestleri(unittest.TestCase):
+    """Belirsiz durumların her biri kendi kuralı ve gerekçesiyle sonuçlanmalı."""
+
+    def test_kapali_lisans_anlama_kendi_gerekcesiyle_kosullu(self):
+        karar, gerekce = degerlendir(Eylem(lisans="tescilli", amac="anlama"))
+        self.assertEqual(karar, Karar.KOSULLU)
+        self.assertTrue(gerekce.startswith("Kapalı lisanslı yazılım"))
+
+    def test_bilinmeyen_lisans_anlama_kendi_gerekcesiyle_kosullu(self):
+        karar, gerekce = degerlendir(Eylem(lisans="bilinmiyor", amac="anlama"))
+        self.assertEqual(karar, Karar.KOSULLU)
+        self.assertTrue(gerekce.startswith("Lisans bilinmiyor"))
+
+
+class GecersizGirdiTestleri(unittest.TestCase):
+
+    def test_gecersiz_lisans_hata_verir(self):
+        with self.assertRaises(ValueError):
+            Eylem(lisans="mti", amac="anlama")
+
     def test_gecersiz_amac_hata_verir(self):
         with self.assertRaises(ValueError):
             Eylem(lisans="mit", amac="serbest_metin")
 
-    def test_her_karar_bir_gerekce_dondurur(self):
-        _, gerekce = degerlendir(Eylem(lisans="mit", amac="anlama"))
-        self.assertTrue(gerekce.strip())
+    def test_cli_gecersiz_lisans_cikis_kodu_2(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                main(["--lisans", "mti", "--amac", "anlama"])
+        self.assertEqual(cm.exception.code, 2)
 
 
 if __name__ == "__main__":
